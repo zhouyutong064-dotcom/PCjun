@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>均衡回报投注分配计算器</title>
+<style>
+  :root{
+    --bg:#f4f5f7;
+    --card:#ffffff;
+    --border:#e4e7ec;
+    --border-strong:#d0d5dd;
+    --text:#1a1d21;
+    --text-2:#475467;
+    --muted:#8b93a1;
+    --primary:#2563eb;
+    --primary-soft:#eff4ff;
+    --success:#15803d;
+    --success-soft:#ecfdf3;
+    --danger:#b42318;
+    --danger-soft:#fef3f2;
+    --warn:#b54708;
+    --warn-soft:#fffaeb;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",Hiragino Sans GB,sans-serif;
+    font-size:14px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  header{
+    background:var(--card);
+    border-bottom:1px solid var(--border);
+    padding:18px 24px;
+  }
+  .head-inner{max-width:1320px;margin:0 auto;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;}
+  header h1{font-size:18px;margin:0;letter-spacing:.2px;}
+  header p{margin:0;color:var(--muted);font-size:12.5px;}
+  main{max-width:1320px;margin:0 auto;padding:22px 24px 60px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start;}
+  @media (max-width:1080px){ main{grid-template-columns:1fr;} }
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:16px 18px 18px;
+    margin-bottom:16px;
+  }
+  .card > h2{
+    font-size:13px;
+    margin:0 0 14px;
+    color:var(--text-2);
+    font-weight:600;
+    letter-spacing:.4px;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+  }
+  .card > h2 .hint{font-weight:400;color:var(--muted);font-size:12px;letter-spacing:0;}
+
+  .grid-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;}
+  label.fld{display:block;}
+  label.fld span{display:block;font-size:12px;color:var(--text-2);margin-bottom:5px;}
+  input[type=number],input[type=text],select{
+    width:100%;
+    padding:7px 9px;
+    border:1px solid var(--border-strong);
+    border-radius:7px;
+    background:#fff;
+    color:var(--text);
+    font-size:14px;
+    font-family:inherit;
+    outline:none;
+    transition:border-color .12s, box-shadow .12s;
+  }
+  input:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(37,99,235,.12);}
+
+  /* 赛事区 */
+  .match{
+    border:1px solid var(--border);
+    border-radius:9px;
+    padding:12px;
+    margin-bottom:12px;
+    background:#fcfcfd;
+  }
+  .match-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+  .match-head .tag{
+    font-size:11px;color:var(--primary);background:var(--primary-soft);
+    border-radius:5px;padding:2px 7px;font-weight:600;white-space:nowrap;
+  }
+  .match-head input.name{flex:1;min-width:90px;font-weight:600;}
+  .opt{
+    display:grid;
+    grid-template-columns:22px minmax(0,1.15fr) minmax(0,.9fr) 30px;
+    gap:8px;
+    align-items:center;
+    margin-bottom:7px;
+  }
+  .opt input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary);cursor:pointer;margin:0 auto;display:block;}
+  .opt .odds-wrap{position:relative;}
+  .opt .odds-wrap::after{
+    content:"赔率";position:absolute;right:8px;top:50%;transform:translateY(-50%);
+    font-size:11px;color:var(--muted);pointer-events:none;
+  }
+  .opt input.odds{padding-right:40px;}
+  .opt.off input{opacity:.5;}
+  .btn{
+    border:1px solid var(--border-strong);
+    background:#fff;color:var(--text-2);
+    border-radius:7px;padding:6px 11px;font-size:12.5px;cursor:pointer;
+    font-family:inherit;transition:.12s;
+  }
+  .btn:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-soft);}
+  .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600;}
+  .btn.primary:hover{background:#1d4ed8;color:#fff;}
+  .btn.ghost{border-color:transparent;background:transparent;color:var(--muted);}
+  .btn.ghost:hover{color:var(--danger);background:var(--danger-soft);border-color:transparent;}
+  .btn.icon{width:26px;height:26px;padding:0;display:grid;place-items:center;font-size:15px;line-height:1;border-radius:6px;}
+  .btn.tiny{font-size:12px;padding:4px 9px;}
+  .row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;}
+
+  /* 汇总 */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;}
+  .stat{border:1px solid var(--border);border-radius:8px;padding:9px 11px;background:#fcfcfd;}
+  .stat .k{font-size:11.5px;color:var(--muted);}
+  .stat .v{font-size:17px;font-weight:650;letter-spacing:.2px;margin-top:2px;font-variant-numeric:tabular-nums;}
+  .stat .v small{font-size:11px;font-weight:500;color:var(--muted);margin-left:2px;}
+  .stat.good .v{color:var(--success);}
+  .stat.bad .v{color:var(--danger);}
+  .stat.info .v{color:var(--primary);}
+
+  .notice{
+    border-radius:8px;padding:9px 12px;font-size:12.5px;margin-top:12px;display:flex;gap:8px;align-items:flex-start;
+  }
+  .notice.warn{background:var(--warn-soft);color:var(--warn);border:1px solid #fedf89;}
+  .notice.bad{background:var(--danger-soft);color:var(--danger);border:1px solid #fecdca;}
+  .notice.good{background:var(--success-soft);color:var(--success);border:1px solid #abefc6;}
+  .notice.info{background:var(--primary-soft);color:#1849a9;border:1px solid #b2ccff;}
+
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;}
+  th,td{padding:7px 9px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap;}
+  th{font-size:11.5px;color:var(--muted);font-weight:600;text-align:right;background:#fafbfc;position:sticky;top:0;z-index:1;}
+  th:first-child,td:first-child{text-align:left;}
+  th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal;}
+  td{font-size:13px;}
+  tbody tr:hover{background:#fafbff;}
+  tbody tr.min-ret td{background:var(--danger-soft);}
+  tbody tr.max-ret td{background:var(--success-soft);}
+  .table-wrap{max-height:440px;overflow:auto;border:1px solid var(--border);border-radius:8px;margin-top:4px;}
+  .pick{display:inline-block;background:#f2f4f7;border-radius:4px;padding:1px 6px;font-size:11.5px;color:var(--text-2);margin-right:5px;}
+  .pick b{color:var(--text);font-weight:600;}
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:26px 10px;}
+  .footer-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+  .muted{color:var(--muted);font-size:12px;}
+
+  /* ---------- 手机端适配 ---------- */
+  @media (max-width:640px){
+    header{padding:14px 16px 12px;}
+    .head-inner{gap:6px;}
+    header h1{font-size:16.5px;}
+    header p{font-size:12px;}
+    main{padding:14px 12px calc(32px + env(safe-area-inset-bottom));gap:14px;}
+    .card{padding:14px 12px 16px;border-radius:12px;margin-bottom:14px;}
+    .grid-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+    label.fld span{font-size:12.5px;margin-bottom:4px;}
+    input[type=number],input[type=text],select{
+      font-size:16px;               /* ≥16px 避免 iOS 聚焦自动放大 */
+      padding:10px 11px;
+      border-radius:9px;
+    }
+    .opt .odds-wrap::after{font-size:12px;right:10px;}
+    .btn{padding:10px 14px;font-size:14px;border-radius:9px;}
+    .btn.tiny{font-size:13px;padding:8px 13px;}
+    .btn.icon{width:34px;height:34px;font-size:18px;border-radius:8px;}
+    .match{padding:11px 10px;border-radius:10px;}
+    .match-head{gap:6px;}
+    .match-head .tag{font-size:11px;padding:3px 8px;}
+    .opt{grid-template-columns:26px minmax(0,1fr) minmax(0,.85fr) 34px;gap:7px;margin-bottom:8px;}
+    .opt input[type=checkbox]{width:20px;height:20px;}
+    .row-actions{gap:6px;}
+    .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+    .stat{padding:8px 10px;}
+    .stat .v{font-size:15.5px;}
+    .notice{font-size:12.5px;padding:9px 10px;margin-top:10px;}
+    .table-wrap{max-height:60vh;-webkit-overflow-scrolling:touch;border-radius:10px;}
+    .table-wrap table{min-width:480px;}   /* 保证明细表横向滑动而不是挤压 */
+    th,td{padding:8px 8px;}
+    td{font-size:13.5px;}
+    .pick{font-size:12px;padding:2px 7px;}
+    .footer-actions{gap:8px;}
+    .footer-actions .btn{flex:1 1 42%;justify-content:center;text-align:center;padding:12px 10px;font-size:14.5px;}
+    .footer-actions .muted{flex-basis:100%;}
+    .empty{padding:22px 8px;}
+  }
+  /* 触屏：去掉点击高亮延迟感 */
+  .btn, input[type=checkbox]{touch-action:manipulation;}
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <h1>均衡回报投注分配计算器</h1>
+    <p>多场串关覆盖 · 各组合奖金等额化 · 单注自动取整为 2 的倍数</p>
+  </div>
+</header>
+
+<main>
+  <!-- 左：配置 -->
+  <section>
+    <div class="card">
+      <h2>投注设置 <span class="hint">金额单位：元</span></h2>
+      <div class="grid-fields">
+        <label class="fld">
+          <span>总投注金额</span>
+          <input type="number" id="budget" min="0" step="10" value="200">
+        </label>
+        <label class="fld">
+          <span>单注最小金额</span>
+          <input type="number" id="minStake" min="2" step="2" value="2">
+        </label>
+        <label class="fld">
+          <span>金额取整倍数</span>
+          <input type="number" id="step" min="2" step="2" value="2">
+        </label>
+        <label class="fld">
+          <span>分配方式</span>
+          <select id="mode">
+            <option value="dutch">回报相等（按赔率反比分配）</option>
+            <option value="flat">本金平均（每注同额）</option>
+          </select>
+        </label>
+      </div>
+      <div class="notice info" style="margin-top:12px">
+        <span>每注金额 = 理论值向下取整到 <b>2</b> 的倍数，剩余零头再逐份补给「当前回报最低」的组合，因此各注奖金尽量相等或相对平均。</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>比赛与选项 <span class="hint">勾选参与组合的结果</span></h2>
+      <div id="matches"></div>
+      <div class="row-actions">
+        <button class="btn" id="addMatch">+ 添加一场比赛</button>
+        <button class="btn ghost" id="resetDemo">重置为示例</button>
+        <button class="btn ghost" id="clearAll">清空全部</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 右：结果 -->
+  <section>
+    <div class="card">
+      <h2>分配结果 <span class="hint" id="comboCount"></span></h2>
+      <div id="resultArea"><div class="empty">请在左侧勾选各场比赛的选项</div></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  var uid = 0;
+  function nid(){ return ++uid; }
+
+  var state = {
+    budget: 200,
+    minStake: 2,
+    step: 2,
+    mode: 'dutch',
+    matches: []
+  };
+
+  function demo(){
+    return [
+      { id:nid(), name:'02', options:[
+        {id:nid(), name:'平', odds:5,   sel:true},
+        {id:nid(), name:'让平', odds:3.7, sel:true}
+      ]},
+      { id:nid(), name:'05', options:[
+        {id:nid(), name:'平', odds:2.1, sel:true},
+        {id:nid(), name:'让平', odds:3.2, sel:true},
+        {id:nid(), name:'负', odds:6,   sel:false}
+      ]}
+    ];
+  }
+
+  var $ = function(id){ return document.getElementById(id); };
+  var elMatches = $('matches');
+  var elResult  = $('resultArea');
+  var elCount   = $('comboCount');
+
+  /* ---------- 工具 ---------- */
+  function fmt(n, d){
+    d = (d === undefined) ? 2 : d;
+    if(!isFinite(n)) return '-';
+    return n.toFixed(d);
+  }
+  function num(v){ var n = parseFloat(v); return isFinite(n) ? n : 0; }
+
+  /* ---------- 配置区渲染 ---------- */
+  function renderConfig(){
+    var html = '';
+    state.matches.forEach(function(m, mi){
+      html += '<div class="match" data-mid="'+m.id+'">';
+      html +=   '<div class="match-head">';
+      html +=     '<span class="tag">第 '+(mi+1)+' 场</span>';
+      html +=     '<input type="text" class="name" data-mid="'+m.id+'" value="'+esc(m.name)+'" placeholder="比赛名（如 02）">';
+      html +=     '<button class="btn icon ghost del-match" data-mid="'+m.id+'" title="删除本场">&times;</button>';
+      html +=   '</div>';
+      m.options.forEach(function(o){
+        html += '<div class="opt'+(o.sel ? '' : ' off')+'" data-oid="'+o.id+'">';
+        html +=   '<input type="checkbox"'+(o.sel ? ' checked' : '')+' data-oid="'+o.id+'" title="参与组合">';
+        html +=   '<input type="text" class="oname" data-oid="'+o.id+'" value="'+esc(o.name)+'" placeholder="选项名（如 平 / 让平）">';
+        html +=   '<span class="odds-wrap"><input type="number" class="odds" data-oid="'+o.id+'" value="'+o.odds+'" min="1.01" step="0.01"></span>';
+        html +=   '<button class="btn icon ghost del-opt" data-oid="'+o.id+'" title="删除">&times;</button>';
+        html += '</div>';
+      });
+      html +=   '<div class="row-actions"><button class="btn tiny add-opt" data-mid="'+m.id+'">+ 添加选项</button></div>';
+      html += '</div>';
+    });
+    elMatches.innerHTML = html || '<div class="empty">暂无比赛，点击下方「添加一场比赛」</div>';
+  }
+
+  function esc(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function findMatch(mid){
+    for(var i=0;i<state.matches.length;i++) if(state.matches[i].id===mid) return state.matches[i];
+    return null;
+  }
+  function findOpt(oid){
+    for(var i=0;i<state.matches.length;i++){
+      var m = state.matches[i];
+      for(var j=0;j<m.options.length;j++) if(m.options[j].id===oid) return {m:m, o:m.options[j]};
+    }
+    return null;
+  }
+
+  /* ---------- 事件（配置区） ---------- */
+  elMatches.addEventListener('click', function(e){
+    var t = e.target;
+    if(!t.dataset) return;
+    if(t.classList.contains('del-match')){
+      var mid = +t.dataset.mid;
+      state.matches = state.matches.filter(function(m){ return m.id !== mid; });
+      renderConfig(); compute(); save();
+    } else if(t.classList.contains('del-opt')){
+      var oid = +t.dataset.oid;
+      var f = findOpt(oid);
+      if(f){ f.m.options = f.m.options.filter(function(o){ return o.id !== oid; }); }
+      renderConfig(); compute(); save();
+    } else if(t.classList.contains('add-opt')){
+      var m2 = findMatch(+t.dataset.mid);
+      if(m2){ m2.options.push({id:nid(), name:'新选项', odds:2.0, sel:true}); }
+      renderConfig(); compute(); save();
+    }
+  });
+
+  // 输入时不重渲染配置区，避免丢失焦点
+  elMatches.addEventListener('input', function(e){
+    var t = e.target;
+    if(!t.dataset) return;
+    if(t.classList.contains('name')){
+      var m = findMatch(+t.dataset.mid); if(m) m.name = t.value;
+    } else if(t.classList.contains('oname')){
+      var f = findOpt(+t.dataset.oid); if(f) f.o.name = t.value;
+    } else if(t.classList.contains('odds')){
+      var f2 = findOpt(+t.dataset.oid); if(f2){ f2.o.odds = num(t.value); }
+    } else if(t.type === 'checkbox'){
+      var f3 = findOpt(+t.dataset.oid);
+      if(f3){ f3.o.sel = t.checked; t.closest('.opt').classList.toggle('off', !t.checked); }
+    }
+    elCount.textContent = '';
+    compute(); save();
+  });
+
+  ['budget','minStake','step'].forEach(function(id){
+    $(id).addEventListener('input', function(){
+      state[id] = num(this.value);
+      compute(); save();
+    });
+  });
+  $('mode').addEventListener('change', function(){
+    state.mode = this.value; compute(); save();
+  });
+  $('addMatch').addEventListener('click', function(){
+    state.matches.push({id:nid(), name:'', options:[
+      {id:nid(), name:'平', odds:2.0, sel:true},
+      {id:nid(), name:'让平', odds:2.0, sel:true}
+    ]});
+    renderConfig(); compute(); save();
+  });
+  $('resetDemo').addEventListener('click', function(){ state.matches = demo(); renderConfig(); compute(); save(); });
+  $('clearAll').addEventListener('click', function(){ state.matches = []; renderConfig(); compute(); save(); });
+
+  /* ---------- 核心算法 ---------- */
+  function buildCombos(){
+    var pools = [];
+    state.matches.forEach(function(m){
+      var picked = m.options.filter(function(o){ return o.sel && o.odds > 1; });
+      if(picked.length) pools.push({match:m, opts:picked});
+    });
+    if(!pools.length) return [];
+    var combos = [{picks:[], odds:1}];
+    pools.forEach(function(pool){
+      var next = [];
+      combos.forEach(function(c){
+        pool.opts.forEach(function(o){
+          next.push({
+            picks: c.picks.concat([{match:pool.match.name, name:o.name, odds:o.odds}]),
+            odds: c.odds * o.odds
+          });
+        });
+      });
+      combos = next;
+    });
+    return combos;
+  }
+
+  // 分配：返回 {stakes, total, change}
+  function allocate(combos, budget, minStake, step, mode){
+    var n = combos.length, i;
+    var stakes = new Array(n);
+
+    if(mode === 'flat'){
+      var base = Math.floor((budget / n) / step) * step;
+      if(base < minStake) base = minStake;
+      for(i=0;i<n;i++) stakes[i] = base;
+    } else {
+      var invSum = 0;
+      for(i=0;i<n;i++) invSum += 1 / combos[i].odds;
+      var target = budget / invSum;              // 每种结果的目标奖金
+      for(i=0;i<n;i++){
+        stakes[i] = Math.floor((target / combos[i].odds) / step) * step;  // 向下取整到 step 倍数
+        if(stakes[i] < minStake) stakes[i] = minStake;
+      }
+    }
+
+    var total = stakes.reduce(function(a,b){ return a+b; },0);
+
+    // 超出预算：反复削减当前回报最高的一注
+    var guard = 0;
+    while(total > budget && guard++ < 200000){
+      var idx = -1, best = -Infinity;
+      for(i=0;i<n;i++){
+        if(stakes[i] - step < minStake) continue;
+        var r = stakes[i] * combos[i].odds;
+        if(r > best){ best = r; idx = i; }
+      }
+      if(idx < 0) break;
+      stakes[idx] -= step; total -= step;
+    }
+
+    // 剩余零头：逐份补给当前回报最低的一注，让各注奖金尽量相等
+    var units = Math.floor((budget - total) / step);
+    guard = 0;
+    while(units > 0 && guard++ < 200000){
+      var j = -1, low = Infinity;
+      for(i=0;i<n;i++){
+        var rr = stakes[i] * combos[i].odds;
+        if(rr < low){ low = rr; j = i; }
+      }
+      if(j < 0) break;
+      stakes[j] += step; units--;
+    }
+
+    total = stakes.reduce(function(a,b){ return a+b; },0);
+    return { stakes: stakes, total: total, change: budget - total };
+  }
+
+  /* ---------- 结果渲染 ---------- */
+  function compute(){
+    var combos = buildCombos();
+    if(!combos.length){
+      elCount.textContent = '';
+      elResult.innerHTML = '<div class="empty">请在左侧勾选至少一场比赛的选项</div>';
+      return;
+    }
+    if(combos.length > 3000){
+      elCount.textContent = '';
+      elResult.innerHTML = '<div class="empty">组合数 '+combos.length+' 过多，请减少勾选的选项</div>';
+      return;
+    }
+
+    var budget = num(state.budget);
+    var minStake = Math.max(num(state.minStake), 0);
+    var step = num(state.step);
+    if(step < 2) step = 2;
+    if(budget <= 0){
+      elResult.innerHTML = '<div class="empty">请输入总投注金额</div>'; return;
+    }
+
+    if(combos.length * minStake > budget){
+      elCount.textContent = combos.length + ' 注';
+      elResult.innerHTML = '<div class="empty">预算不足：'+combos.length+' 注 × 最小 '+fmt(minStake,0)+' 元 = '+
+        fmt(combos.length*minStake,0)+' 元，请提高总金额或降低单注最小额</div>';
+      return;
+    }
+
+    var alloc = allocate(combos, budget, minStake, step, state.mode);
+    var stakes = alloc.stakes, total = alloc.total;
+
+    var returns = stakes.map(function(s, i){ return s * combos[i].odds; });
+    var minR = Math.min.apply(null, returns);
+    var maxR = Math.max.apply(null, returns);
+    var profit = minR - total;
+    var roi = total > 0 ? profit / total * 100 : 0;
+
+    var invSum = 0;
+    combos.forEach(function(c){ invSum += 1 / c.odds; });
+    var theoRate = invSum > 0 ? 1 / invSum : 0;   // 理论回报倍数
+
+    elCount.textContent = combos.length + ' 注组合';
+
+    // 汇总卡
+    var html = '<div class="stats">';
+    html += stat('实际总投入', fmt(total,0), '元', '');
+    html += stat('最低中奖回报', fmt(minR), '元', profit >= 0 ? 'good' : 'bad');
+    html += stat('最高中奖回报', fmt(maxR), '元', '');
+    html += stat('回报差额', fmt(maxR - minR), '元', '');
+    html += stat('保本利润', (profit>=0?'+':'') + fmt(profit), '元', profit >= 0 ? 'good' : 'bad');
+    html += stat('保本回报率', (roi>=0?'+':'') + fmt(roi,1), '%', profit >= 0 ? 'good' : 'bad');
+    html += stat('理论回报倍数', fmt(theoRate,3), '倍', theoRate > 1 ? 'good' : 'bad');
+    html += stat('未分配零头', fmt(alloc.change,0), '元', '');
+    html += '</div>';
+
+    // 提示
+    if(invSum >= 1){
+      html += '<div class="notice bad"><span>倒数和 Σ(1/赔率) = <b>'+fmt(invSum,4)+'</b> ≥ 1，理论上怎么分都亏，各组合命中都要亏约 <b>'+fmt(total - minR)+'</b> 元。此方案只适合缩小波动，不具备套利价值。</span></div>';
+    } else {
+      html += '<div class="notice good"><span>倒数和 Σ(1/赔率) = <b>'+fmt(invSum,4)+'</b> &lt; 1，存在套利空间：任意组合命中均返还约 <b>'+fmt(minR)+'</b> 元，净赚 <b>'+fmt(profit)+'</b> 元（'+fmt(roi,1)+'%）。</span></div>';
+    }
+    if(maxR - minR > Math.max(1, minR * 0.02)){
+      html += '<div class="notice warn"><span>受「'+step+' 的倍数」约束，各注回报无法做到完全相等，最大差 '+fmt(maxR-minR)+' 元。想更接近相等，可把取整倍数调小或把总金额调大。</span></div>';
+    }
+    if(alloc.change >= step){
+      html += '<div class="notice info"><span>剩余 <b>'+fmt(alloc.change,0)+'</b> 元无法凑成 '+step+' 元的整注，已留在手上（未分配）。</span></div>';
+    }
+
+    // 明细表
+    html += '<div class="table-wrap"><table><thead><tr>'+
+      '<th>#</th><th>组合</th><th>组合赔率</th><th>下注金额</th><th>命中回报</th><th>占比</th>'+
+      '</tr></thead><tbody>';
+    combos.forEach(function(c, i){
+      var cls = (returns[i] === minR) ? 'min-ret' : (returns[i] === maxR ? 'max-ret' : '');
+      html += '<tr class="'+cls+'">';
+      html += '<td>'+(i+1)+'</td>';
+      html += '<td>' + c.picks.map(function(p){
+        return '<span class="pick">'+esc(p.match||'')+' <b>'+esc(p.name)+'</b></span>';
+      }).join('') + '</td>';
+      html += '<td>'+fmt(c.odds,3)+'</td>';
+      html += '<td><b>'+fmt(stakes[i],0)+'</b></td>';
+      html += '<td>'+fmt(returns[i])+'</td>';
+      html += '<td>'+fmt(total>0 ? stakes[i]/total*100 : 0,1)+'%</td>';
+      html += '</tr>';
+    });
+    html += '</tbody></table></div>';
+
+    html += '<div class="footer-actions">'+
+      '<button class="btn" id="btnCopy">复制分配方案</button>'+
+      '<button class="btn" id="btnCsv">导出 CSV</button>'+
+      '<span class="muted" style="align-self:center">复制格式：组合 + 金额（每行一注）</span>'+
+      '</div>';
+
+    elResult.innerHTML = html;
+
+    var lastData = {combos:combos, stakes:stakes, returns:returns, total:total, minR:minR, maxR:maxR, profit:profit, roi:roi, change:alloc.change};
+
+    $('btnCopy').addEventListener('click', function(){ copyPlan(lastData); });
+    $('btnCsv').addEventListener('click', function(){ exportCsv(lastData); });
+  }
+
+  function stat(k, v, unit, cls){
+    return '<div class="stat '+(cls||'')+'"><div class="k">'+k+'</div><div class="v">'+v+'<small>'+(unit||'')+'</small></div></div>';
+  }
+
+  /* ---------- 复制：紧凑格式「02平 + 05平    48」 ---------- */
+  function planText(d){
+    var lines = [];
+    d.combos.forEach(function(c, i){
+      var combo = c.picks.map(function(p){
+        return (p.match || '') + p.name;   // 场次名直接拼接选项名，如 02 + 平 → 02平
+      }).join(' + ');
+      lines.push(combo + '    ' + fmt(d.stakes[i], 0));
+    });
+    return lines.join('\n');
+  }
+
+  function copyPlan(d){
+    var txt = planText(d);
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ toast('已复制到剪贴板'); }, function(){ fallbackCopy(txt); });
+    } else {
+      fallbackCopy(txt);
+    }
+  }
+  function fallbackCopy(txt){
+    var ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast('已复制到剪贴板'); }catch(e){ toast('复制失败，请手动选择'); }
+    document.body.removeChild(ta);
+  }
+
+  function exportCsv(d){
+    var head = ['序号','组合','组合赔率','下注金额','命中回报','占比%'];
+    var rows = d.combos.map(function(c, i){
+      return [
+        i+1,
+        c.picks.map(function(p){ return (p.match?p.match:'')+p.name; }).join(' + '),
+        fmt(c.odds,3),
+        fmt(d.stakes[i],0),
+        fmt(d.returns[i]),
+        fmt(d.total>0 ? d.stakes[i]/d.total*100 : 0, 1)
+      ];
+    });
+    rows.push([]);
+    rows.push(['合计','','',fmt(d.total,0),'最低回报',fmt(d.minR)]);
+    rows.push(['保本利润','','','','',fmt(d.profit)]);
+    var csv = [head].concat(rows).map(function(r){
+      return r.map(function(cell){ return '"' + String(cell).replace(/"/g,'""') + '"'; }).join(',');
+    }).join('\r\n');
+    var blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8;'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '投注分配方案.csv';
+    document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); document.body.removeChild(a); }, 0);
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    var t = document.getElementById('toast');
+    if(!t){
+      t = document.createElement('div');
+      t.id = 'toast';
+      t.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1a1d21;color:#fff;'+
+        'padding:9px 16px;border-radius:8px;font-size:13px;z-index:99;box-shadow:0 6px 20px rgba(0,0,0,.18);';
+      document.body.appendChild(t);
+    }
+    t.textContent = msg; t.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.style.display = 'none'; }, 1800);
+  }
+
+  /* ---------- 本地保存 ---------- */
+  function save(){
+    try{ localStorage.setItem('dutching-calc', JSON.stringify(state)); }catch(e){}
+  }
+  function load(){
+    try{
+      var raw = localStorage.getItem('dutching-calc');
+      if(!raw) return false;
+      var s = JSON.parse(raw);
+      if(!s || !Array.isArray(s.matches)) return false;
+      state.budget = num(s.budget) || 200;
+      state.minStake = num(s.minStake) || 2;
+      state.step = num(s.step) || 2;
+      state.mode = s.mode === 'flat' ? 'flat' : 'dutch';
+      state.matches = s.matches.map(function(m){
+        return {
+          id: nid(),
+          name: m.name || '',
+          options: (m.options||[]).map(function(o){ return {id:nid(), name:o.name||'', odds:num(o.odds), sel:!!o.sel}; })
+        };
+      });
+      return true;
+    }catch(e){ return false; }
+  }
+
+  /* ---------- 初始化 ---------- */
+  if(!load()) state.matches = demo();
+  $('budget').value = state.budget;
+  $('minStake').value = state.minStake;
+  $('step').value = state.step;
+  $('mode').value = state.mode;
+  renderConfig();
+  compute();
+})();
+</script>
+</body>
+</html>
